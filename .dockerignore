@@ -1,0 +1,10 @@
+.git
+.amp
+.env
+.env.*
+bin
+data
+docs
+*.db
+*.db-shm
+*.db-wal

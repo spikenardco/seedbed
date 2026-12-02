@@ -1,0 +1,21 @@
+name: seedbed
+
+services:
+  app:
+    build: .
+    image: seedbed:local
+    environment:
+      HTTP_ADDR: ":8080"
+      DATABASE_PATH: /data/app.db
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      ZIPH_API_KEY: ${ZIPH_API_KEY:?ZIPH_API_KEY is required}
+      ZIPH_WEBHOOK_SECRET: ${ZIPH_WEBHOOK_SECRET:-}
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8080"
+    volumes:
+      - app-data:/data
+    init: true
+    stop_grace_period: 15s
+
+volumes:
+  app-data:
