@@ -4,8 +4,45 @@
 
 package sqlc
 
-type Note struct {
+type Conversation struct {
+	ID        int64   `json:"id"`
+	EventID   int64   `json:"event_id"`
+	Phone     string  `json:"phone"`
+	State     string  `json:"state"`
+	Name      *string `json:"name"`
+	CreatedAt int64   `json:"created_at"`
+	UpdatedAt int64   `json:"updated_at"`
+}
+
+type Event struct {
+	ID          int64   `json:"id"`
+	Name        string  `json:"name"`
+	Description *string `json:"description"`
+	StartsAt    string  `json:"starts_at"`
+	Venue       string  `json:"venue"`
+	Capacity    int64   `json:"capacity"`
+	Price       int64   `json:"price"`
+	Status      string  `json:"status"`
+	CreatedAt   int64   `json:"created_at"`
+	UpdatedAt   int64   `json:"updated_at"`
+}
+
+type Registration struct {
 	ID        int64  `json:"id"`
-	Body      string `json:"body"`
-	CreatedAt string `json:"created_at"`
+	Phone     string `json:"phone"`
+	EventID   int64  `json:"event_id"`
+	Name      string `json:"name"`
+	Status    string `json:"status"`
+	CreatedAt int64  `json:"created_at"`
+	UpdatedAt int64  `json:"updated_at"`
+}
+
+type Ticket struct {
+	ID             int64  `json:"id"`
+	RegistrationID int64  `json:"registration_id"`
+	Reference      string `json:"reference"`
+	Token          string `json:"token"`
+	Status         string `json:"status"`
+	IssuedAt       int64  `json:"issued_at"`
+	CheckedInAt    *int64 `json:"checked_in_at"`
 }

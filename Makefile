@@ -1,4 +1,4 @@
-.PHONY: build run dev vet generate check-generated
+.PHONY: build run dev test vet generate check-generated
 
 build:
 	CGO_ENABLED=0 go build -trimpath -o bin/app ./cmd/app
@@ -14,6 +14,9 @@ dev:
 		--build.exclude_dir ".git,.amp,bin,data,docs" \
 		--build.send_interrupt true --build.kill_delay 11s \
 		--build.stop_on_error true
+
+test:
+	go test ./...
 
 vet:
 	go vet ./...

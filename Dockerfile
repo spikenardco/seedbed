@@ -12,9 +12,10 @@ RUN apk add --no-cache ca-certificates \
     && mkdir -p /data \
     && chown app:app /data \
     && chmod 750 /data
+
 COPY --from=builder /out/app /usr/local/bin/app
 USER 10001:10001
 WORKDIR /data
-ENV HTTP_ADDR=:8080 DATABASE_PATH=/data/app.db LOG_LEVEL=info
+ENV PORT=8080 DATABASE_PATH=/data/app.db
 EXPOSE 8080
 ENTRYPOINT ["app"]

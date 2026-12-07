@@ -11,9 +11,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/spikenardco/seedbed/internal/config"
+	"github.com/joho/godotenv"
+	"github.com/spikenardco/seedbed/internal/app"
 	"github.com/spikenardco/seedbed/internal/database"
-	"github.com/spikenardco/seedbed/internal/server"
+	"github.com/spikenardco/ziph-go"
 )
 
 func main() {
@@ -24,12 +25,16 @@ func main() {
 }
 
 func run() error {
-	cfg, err := config.Load()
+	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
+		// Parser errors can contain secret values from the file.
+		return errors.New("could not load .env; check file permissions and syntax")
+	}
+	cfg, err := loadConfig()
 	if err != nil {
 		return err
 	}
 
-	logger := slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: cfg.LogLevel}))
+	logger := slog.New(slog.NewJSONHandler(os.Stderr, nil))
 	slog.SetDefault(logger)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -43,31 +48,30 @@ func run() error {
 	}
 	defer db.Close()
 
-	provider, err := database.Migrations(db)
-	if err != nil {
-		return err
-	}
-
 	migrationCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-	results, err := provider.Up(migrationCtx)
+	err = database.Migrate(migrationCtx, db)
 	cancel()
 	if err != nil {
 		return fmt.Errorf("migrate database: %w", err)
 	}
-	logger.Info("migrations applied", "count", len(results))
 
-	checkCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
-	err = database.Ready(checkCtx, db)
-	cancel()
+	client, err := ziph.NewClient(cfg.ZiphAPIKey)
 	if err != nil {
-		return fmt.Errorf("database not ready: %w", err)
+		return err
 	}
-
-	httpServer := server.NewServer(cfg, db, logger)
+	httpServer := &http.Server{
+		Addr:              cfg.HTTPAddr,
+		Handler:           app.NewHandler(db, client, cfg.ZiphWebhookSecret, logger),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    1 << 20,
+		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelError),
+	}
 	stopped := make(chan error, 1)
 
 	go func() { stopped <- httpServer.ListenAndServe() }()
-	logger.Info("starting HTTP server", "address", cfg.HTTPAddr)
 
 	select {
 	case err := <-stopped:
@@ -87,7 +91,6 @@ func run() error {
 		if err := <-stopped; !errors.Is(err, http.ErrServerClosed) {
 			return err
 		}
-		logger.Info("HTTP server stopped")
 		return nil
 	}
 }
