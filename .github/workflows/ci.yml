@@ -15,7 +15,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache-dependency-path: go.sum
-      - run: make test vet check-generated
+      - run: make test vet gen-check
       - run: make build
       - run: test -z "$(gofmt -l cmd internal)"
       - run: docker build -t seedbed:ci .

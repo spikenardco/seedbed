@@ -1,21 +1,25 @@
-FROM docker.io/library/golang:1.26.1-alpine AS builder
+FROM golang:1.26.1-alpine AS builder
+
+RUN apk add --no-cache ca-certificates
+
 WORKDIR /src
+
 COPY go.mod go.sum ./
 RUN go mod download
+
 COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/app ./cmd/app
 
-FROM docker.io/library/alpine:3.23 AS runtime
-RUN apk add --no-cache ca-certificates \
-    && addgroup -g 10001 app \
-    && adduser -D -H -u 10001 -G app app \
-    && mkdir -p /data \
-    && chown app:app /data \
-    && chmod 750 /data
+RUN mkdir -p /out/data \
+    && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/app ./cmd/app
 
-COPY --from=builder /out/app /usr/local/bin/app
+FROM scratch
+
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=builder --chown=10001:10001 /out/data /data
+COPY --from=builder /out/app /app
+
 USER 10001:10001
 WORKDIR /data
 ENV PORT=8080 DATABASE_PATH=/data/app.db
 EXPOSE 8080
-ENTRYPOINT ["app"]
+ENTRYPOINT ["/app"]
