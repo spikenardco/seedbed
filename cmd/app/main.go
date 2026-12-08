@@ -29,6 +29,7 @@ func run() error {
 		// Parser errors can contain secret values from the file.
 		return errors.New("could not load .env; check file permissions and syntax")
 	}
+
 	cfg, err := loadConfig()
 	if err != nil {
 		return err
@@ -59,6 +60,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
+
 	httpServer := &http.Server{
 		Addr:              cfg.HTTPAddr,
 		Handler:           app.NewHandler(db, client, cfg.ZiphWebhookSecret, logger),
@@ -69,6 +71,7 @@ func run() error {
 		MaxHeaderBytes:    1 << 20,
 		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelError),
 	}
+
 	stopped := make(chan error, 1)
 
 	go func() { stopped <- httpServer.ListenAndServe() }()
@@ -78,11 +81,15 @@ func run() error {
 		if errors.Is(err, http.ErrServerClosed) {
 			return nil
 		}
+
 		return err
+
 	case <-ctx.Done():
 		stop()
+
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
+
 		if err := httpServer.Shutdown(shutdownCtx); err != nil {
 			_ = httpServer.Close()
 			return err
@@ -91,6 +98,7 @@ func run() error {
 		if err := <-stopped; !errors.Is(err, http.ErrServerClosed) {
 			return err
 		}
+
 		return nil
 	}
 }
